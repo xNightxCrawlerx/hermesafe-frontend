@@ -13,10 +13,9 @@ Interactive web platform for real-time logistics management, shipment dispatch t
 ---
 
 ## 🔗 Reference Repositories
-* Core Domain / Milestone 1: https://github.com/sebavidal10/neonpulse-ticketera
-* Backend Spring Boot / Milestone 4: https://github.com/sebavidal10/neonpulse-api-springboot
-* Frontend Vite + TS / Milestone 2: https://github.com/sebavidal10/neonpulse-frontend
-
+* Core Domain / Milestone 1: https://github.com/xNightxCrawlerx/hermesafe
+* Backend Spring Boot / Milestone 4: https://github.com/xNightxCrawlerx/hermesafe-Backend
+* Frontend Vite + TS / Milestone 2: https://github.com/xNightxCrawlerx/hermesafe-frontend
 ---
 
 ## 🚀 Local Quick Start Guide
@@ -49,6 +48,49 @@ npm install
 npm run dev
 ```
 * **Web App:** `http://localhost:5173`
+
+---
+
+## 📁 Project Directory Structure
+
+```text
+frontend/
+├── src/
+│   ├── models/                                 # 1. MODELS & TYPED CONTRACTS (Zero 'any', Enums)
+│   │   ├── shipment.model.ts                   # Shipment, RawShipment, ShipmentStatus, ShippingPriority
+│   │   ├── route.model.ts                      # Route, Warehouse, CoverageResponse
+│   │   ├── shippingRate.model.ts               # ShippingRate, RateCalculationRequest
+│   │   ├── apiError.model.ts                   # Standardized ApiError response contract
+│   │   └── index.ts                            # Centralized barrel export
+│   ├── services/                               # 2. ASYNCHRONOUS NETWORK SERVICES (Fetch / Try-Catch)
+│   │   ├── apiClient.ts                        # Centralized HTTP Client (GET, POST, PATCH)
+│   │   ├── shipment.service.ts                 # Full CRUD, fallback data source & Type Guards
+│   │   ├── route.service.ts                    # Routes and coverage queries
+│   │   └── shippingRate.service.ts             # Dynamic freight cost calculations
+│   ├── components/                             # 3. MODULAR UI COMPONENTS (Safe DOM / Anti-XSS)
+│   │   ├── ShipmentCard/                       # Interactive parcel card with status badges
+│   │   ├── ShipmentForm/                       # Reactive registration form with client validation
+│   │   ├── Metrics/                            # Real-time logistics KPI counters
+│   │   ├── FeaturedBanner/                     # Priority highlighted parcel banner
+│   │   ├── LoadingSkeleton/                    # Async loading placeholders
+│   │   └── StateViews/                         # Error and empty state feedback views
+│   ├── views/                                  # 4. VIEW ORCHESTRATION & BOARD
+│   │   └── shipmentBoard.view.ts               # Board coordinator, filters and reactive re-renders
+│   ├── utils/                                  # 5. SECURE DOM UTILITIES
+│   │   └── dom.utils.ts                        # Anti-XSS createElement, sanitize, replaceChildren
+│   ├── styles/                                 # 6. DESIGN SYSTEM & TAILWIND CSS V4
+│   │   └── global.css                          # Modern dark-mode layout and animations
+│   ├── config/                                 # 7. ENVIRONMENT & ENDPOINT CONFIG
+│   │   └── app.config.ts                       # Backend base URLs and routes
+│   └── main.ts                                 # 8. APPLICATION BOOTSTRAP (Top-Level Await)
+├── public/
+│   └── data/shipments.json                     # Offline backup data fixture
+├── index.html                                  # Semantic HTML5 entrypoint
+├── package.json
+├── tsconfig.json
+├── vite.config.ts                              # Dev server & reverse proxy configuration
+└── README.md
+```
 
 ---
 
