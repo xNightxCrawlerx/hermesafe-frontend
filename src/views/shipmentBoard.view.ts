@@ -1,8 +1,8 @@
 import {
   type Shipment,
+  type ShipmentFilterOptions,
   ShipmentStatus,
   ShippingPriority,
-  type ShipmentFilterOptions,
 } from '../models';
 import { ShipmentService } from '../services/shipment.service';
 import { createMetricsElement } from '../components/Metrics/Metrics';
@@ -93,7 +93,6 @@ export class ShipmentBoardView {
   init(shipments: Shipment[]): void {
     this.shipmentsState = shipments;
 
-    // Configurar listener para el formulario con neutralización preventDefault
     setupShipmentForm({
       onShipmentCreated: (newShipment) => {
         this.shipmentsState.unshift(newShipment);
@@ -160,18 +159,24 @@ export class ShipmentBoardView {
   }
 
   /**
-   * Maneja el cambio interactivo de estado de un envío (ej. Pendiente -> En Tránsito -> Entregado).
+   * Maneja el cambio interactivo de estado de un envío con sincronización hacia el backend.
    */
-  private handleStatusChange(shipmentId: string, newStatus: ShipmentStatus): void {
+  private async handleStatusChange(shipmentId: string, newStatus: ShipmentStatus): Promise<void> {
     const target = this.shipmentsState.find((s) => s.id === shipmentId);
     if (target) {
       target.status = newStatus;
       this.renderAll();
+
+      try {
+        await ShipmentService.updateShipmentStatus(shipmentId, newStatus);
+      } catch (err) {
+        console.warn('[Hermesafe] No se pudo sincronizar el cambio de estado con el backend:', err);
+      }
     }
   }
 
   /**
-   * Configura los escuchadores de los controles de filtro y búsqueda del DOM con guardias contra nulos.
+   * Configura los escuchadores de los controles de filtro y búsqueda del DOM.
    */
   private setupFilterListeners(): void {
     const searchInput = document.getElementById('txt-buscar') as HTMLInputElement | null;
@@ -245,4 +250,3 @@ export class ShipmentBoardView {
     }
   }
 }
-

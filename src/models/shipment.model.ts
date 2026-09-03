@@ -19,7 +19,7 @@ export enum ShippingPriority {
 }
 
 /**
- * Contrato de datos para un envío en Hermesafe.
+ * Contrato de datos estandarizado para un envío en Hermesafe (alineado 1:1 con ShipmentDto del backend).
  */
 export interface Shipment {
   id: string;
@@ -35,6 +35,28 @@ export interface Shipment {
   createdAt: string;
   notes?: string;
   isPriorityFeatured?: boolean;
+}
+
+/**
+ * Contrato de petición para registrar un nuevo envío (POST /api/shipments).
+ */
+export interface CreateShipmentRequest {
+  trackingCode?: string;
+  senderName: string;
+  recipientName: string;
+  originCity: string;
+  destinationCity: string;
+  priority: ShippingPriority | string;
+  status?: ShipmentStatus | string;
+  weightKg: number;
+  notes?: string;
+}
+
+/**
+ * Contrato de petición para actualizar el estado del ciclo de vida del envío (PATCH /api/shipments/{id}/status).
+ */
+export interface UpdateShipmentStatusRequest {
+  status: ShipmentStatus | string;
 }
 
 /**

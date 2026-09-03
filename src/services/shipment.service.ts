@@ -4,14 +4,15 @@ import {
   ShipmentStatus,
   ShippingPriority,
   type ShipmentFilterOptions,
+  type CreateShipmentRequest,
+  type UpdateShipmentStatusRequest,
 } from '../models';
 import { APP_CONFIG } from '../config/app.config';
+import { ApiClient } from './apiClient';
 
 export class ShipmentService {
-  private static readonly DATA_URL = APP_CONFIG.SHIPMENTS_DATA_URL;
-
   /**
-   * Utilidad privada para simular latencia de red en milisegundos.
+   * Utilidad privada para simular latencia de red en milisegundos si es requerido.
    */
   private static delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -19,16 +20,15 @@ export class ShipmentService {
 
   /**
    * Type Guard para verificar si un valor desconocido tiene la forma de un objeto RawShipment.
-   * Evita completamente el uso del tipo `any` cumpliendo con la pauta estricta de TypeScript.
    */
   private static isRawShipment(item: unknown): item is RawShipment {
     return typeof item === 'object' && item !== null;
   }
 
   /**
-   * Convierte un RawShipment parseado de forma segura a una entidad estricta `Shipment`.
+   * Convierte un RawShipment parseado de forma segura a una entidad estricta Shipment.
    */
-  private static parseShipment(item: RawShipment): Shipment {
+  public static parseShipment(item: RawShipment): Shipment {
     const rawStatus = String(item.status || '').toUpperCase();
     const validStatus = (Object.values(ShipmentStatus) as string[]).includes(rawStatus)
       ? (rawStatus as ShipmentStatus)
@@ -61,8 +61,8 @@ export class ShipmentService {
   }
 
   /**
-   * Obtiene todos los envíos desde la fuente remota (JSON/API) mediante `async/await`.
-   * Incluye control estricto de canal HTTP (`response.ok`) y manejo sin `any`.
+   * Obtiene todos los envíos desde el Backend Spring Boot (GET /api/shipments),
+   * con tolerancia y fallback automático al JSON estático si el servidor local está temporalmente apagado.
    */
   static async getAllShipments(
     delayMs: number = APP_CONFIG.SIMULATED_NETWORK_DELAY_MS,
@@ -71,27 +71,67 @@ export class ShipmentService {
       await this.delay(delayMs);
     }
 
-    // 1. Disparar llamada asíncrona fetch
-    const response = await fetch(this.DATA_URL);
+    try {
+      const rawApiData = await ApiClient.get<unknown>(APP_CONFIG.ENDPOINTS.SHIPMENTS);
+      if (Array.isArray(rawApiData)) {
+        return rawApiData
+          .filter(ShipmentService.isRawShipment)
+          .map(ShipmentService.parseShipment);
+      }
+    } catch (apiError) {
+      console.warn('[Hermesafe] API backend no disponible, intentando cargar fallback local:', apiError);
+    }
 
-    // 2. Validar canal HTTP (Response OK)
-    if (!response.ok) {
+    const fallbackResponse = await fetch(APP_CONFIG.FALLBACK_SHIPMENTS_DATA_URL);
+    if (!fallbackResponse.ok) {
       throw new Error(
-        `Error del servidor de logística Hermesafe: Código HTTP ${response.status} (${response.statusText})`,
+        `No fue posible obtener los envíos ni de la API REST (${APP_CONFIG.ENDPOINTS.SHIPMENTS}) ni del archivo local (${APP_CONFIG.FALLBACK_SHIPMENTS_DATA_URL}).`,
       );
     }
 
-    // 3. Mapear y tipar JSON mediante "unknown"
-    const rawData: unknown = await response.json();
-
+    const rawData: unknown = await fallbackResponse.json();
     if (!Array.isArray(rawData)) {
-      throw new Error('La respuesta del servidor no tiene un formato válido (se esperaba un arreglo de envíos).');
+      throw new Error('La respuesta de envíos no tiene un formato válido.');
     }
 
-    // 4. Transformar y tipar herméticamente cada objeto
     return rawData
       .filter(ShipmentService.isRawShipment)
       .map(ShipmentService.parseShipment);
+  }
+
+  /**
+   * Registra un nuevo envío en el microservicio backend mediante POST /api/shipments.
+   */
+  static async createShipment(request: CreateShipmentRequest): Promise<Shipment> {
+    try {
+      const rawCreated = await ApiClient.post<unknown, CreateShipmentRequest>(
+        APP_CONFIG.ENDPOINTS.SHIPMENTS,
+        request,
+      );
+      if (ShipmentService.isRawShipment(rawCreated)) {
+        return ShipmentService.parseShipment(rawCreated);
+      }
+    } catch (error) {
+      console.error('[Hermesafe] Error al persistir envío en el backend:', error);
+      throw error;
+    }
+
+    throw new Error('El backend no retornó una respuesta de envío válida al crear.');
+  }
+
+  /**
+   * Actualiza el estado de ciclo de vida del envío en el backend mediante PATCH /api/shipments/{id}/status.
+   */
+  static async updateShipmentStatus(id: string, status: ShipmentStatus): Promise<Shipment> {
+    const url = `${APP_CONFIG.ENDPOINTS.SHIPMENTS}/${encodeURIComponent(id)}/status`;
+    const payload: UpdateShipmentStatusRequest = { status };
+    const rawUpdated = await ApiClient.patch<unknown, UpdateShipmentStatusRequest>(url, payload);
+
+    if (ShipmentService.isRawShipment(rawUpdated)) {
+      return ShipmentService.parseShipment(rawUpdated);
+    }
+
+    throw new Error('El backend no retornó una respuesta de envío válida al actualizar estado.');
   }
 
   /**
@@ -101,7 +141,6 @@ export class ShipmentService {
     const term = options.searchTerm.trim().toLowerCase();
 
     return shipments.filter((shipment) => {
-      // Coincidencia con término de búsqueda
       const matchesSearch =
         term === '' ||
         shipment.trackingCode.toLowerCase().includes(term) ||
@@ -110,11 +149,9 @@ export class ShipmentService {
         shipment.destinationCity.toLowerCase().includes(term) ||
         shipment.originCity.toLowerCase().includes(term);
 
-      // Coincidencia con filtro de estado
       const matchesStatus =
         options.statusFilter === 'ALL' || shipment.status === options.statusFilter;
 
-      // Coincidencia con filtro de prioridad
       const matchesPriority =
         options.priorityFilter === 'ALL' || shipment.priority === options.priorityFilter;
 

@@ -1,107 +1,70 @@
-# 📦 Hermesafe - Shipment & Logistics Management Platform
+# 📦 Hermesafe - Full-Stack Integration (Frontend Web App)
 
-![Status](https://img.shields.io/badge/Status-Completed-emerald?style=for-the-badge)
-![TypeScript](https://img.shields.io/badge/TypeScript-Strict_Zero_Any-blue?style=for-the-badge&logo=typescript)
-![Security](https://img.shields.io/badge/Security-Zero_innerHTML_Anti--XSS-purple?style=for-the-badge)
-![Vite](https://img.shields.io/badge/Vite-Vanilla_TS-646CFF?style=for-the-badge&logo=vite)
-
-**Hermesafe** is an interactive web platform developed for enterprise express shipping management, tracking, and logistics. The system provides real-time visibility into active shipments, filtering by status and priority, key performance indicators (KPI metrics), reactive package registration with client-side validation, and interactive status management (Pending ➔ In Transit ➔ Delivered).
+Interactive web platform for real-time logistics management, shipment dispatch tracking, and metrics visualization, developed with **Vite**, strict **Vanilla TypeScript** (**Zero `any`**), secure anti-XSS DOM manipulation, and modern responsive styling via **Tailwind CSS v4**, connected end-to-end with the Spring Boot backend microservice and PostgreSQL database.
 
 ---
 
-## 🚀 Technologies Used
-
-- **Vanilla TypeScript**: Strict typing with zero usage of `any`, `enum` types for status and priority, and structured interfaces.
-- **Secure DOM Manipulation**: **Zero `innerHTML` usage**. Programmatic UI rendering via `document.createElement`, `textContent`, and `replaceChildren` using a dedicated utility library ([`src/utils/dom.utils.ts`]) to prevent XSS vulnerabilities.
-- **Vite**: Next-generation lightning-fast dev server and strict production bundler.
-- **Native ES Modules**: Modular architecture for decoupled, maintainable components.
-- **Tailwind CSS v4**: Modern, accessible, responsive, and dynamic dark-mode user interface.
+## 🛠️ Tech Stack
+* **Backend:** Java 21, Spring Boot 3, Spring Data JPA, Hibernate 6, OpenAPI/Swagger.
+* **Frontend:** TypeScript Vanilla, Vite, Native ESM, Semantic HTML5/CSS3, Tailwind CSS v4.
+* **Infrastructure:** Docker Compose, PostgreSQL 16 Alpine.
+* **Quality & Testing:** TypeScript Strict Mode (`noImplicitAny`), Type Guards, Asynchronous Fetch with reactive error handling.
 
 ---
 
-## 🛠️ Installation & Execution
-
-Follow these steps to run the project locally:
-
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-2. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-
-3. **Run TypeScript type checking & build for production:**
-   ```bash
-   npm run build
-   ```
+## 🔗 Reference Repositories
+* Core Domain / Milestone 1: https://github.com/sebavidal10/neonpulse-ticketera
+* Backend Spring Boot / Milestone 4: https://github.com/sebavidal10/neonpulse-api-springboot
+* Frontend Vite + TS / Milestone 2: https://github.com/sebavidal10/neonpulse-frontend
 
 ---
 
-## 📌 Architecture & Design Highlights
+## 🚀 Local Quick Start Guide
 
-### Data Modeling in TypeScript
-- **Zero `any` Usage**: Strict type enforcement throughout the codebase. Remote API responses are parsed using Type Guards (`unknown` + Type Guards) in [`src/services/shipment.service.ts`].
-- **Enumerations (`enum`)**:
-  - `ShipmentStatus`: `PENDING`, `IN_TRANSIT`, `DELIVERED`, `CANCELLED`.
-  - `ShippingPriority`: `STANDARD`, `EXPRESS`, `OVERNIGHT`, `FRAGILE`.
-- **Structured Interfaces**: Clean data contracts defined in [`src/models/shipment.model.ts`] (`Shipment`, `RawShipment`, `ShipmentFilterOptions`).
-
-### DOM Handling, Security & Forms
-- **Safe DOM Manipulation (Anti-XSS)**: Element creation is executed programmatically using native DOM APIs and [`src/utils/dom.utils.ts`]. Dynamic text content is safely injected via `.textContent` and containers are cleared using `.replaceChildren()` to prevent Cross-Site Scripting (XSS) risks.
-- **Null Safety (Type Guards)**: All DOM elements queried via `document.getElementById` perform explicit null checks (`if (element !== null)`) prior to manipulation.
-- **Form Event Neutralization**: In [`src/components/ShipmentForm/ShipmentForm.ts`], the first instruction in the form `submit` handler is strictly `event.preventDefault()`.
-- **Specialized Element Assertions**: Form elements are cast using specialized types (`HTMLInputElement`, `HTMLSelectElement`, `HTMLFormElement`).
-- **Reactive Validation**: Client-side validation checks tracking codes, sender/recipient names, origin/destination cities, and positive parcel weights, rendering error feedback safely into the DOM.
-
-### Asynchronous Flow & Error Handling
-- **Modern `async/await`**: Data retrieval from remote sources (`/data/shipments.json`) is handled via async functions.
-- **Robust `try/catch` & `response.ok` Checks**: HTTP calls in `ShipmentService.getAllShipments()` validate `response.ok` and catch network failures gracefully.
-- **Continuous Feedback**: Displays animated Skeleton Loaders during network requests ([`src/components/LoadingSkeleton/LoadingSkeleton.ts`]), configurable via `SIMULATED_NETWORK_DELAY_MS` in [`src/config/app.config.ts`], and displays a fallback error UI with a **Retry Connection** button upon network failure.
-
----
-
-## 📁 Project Structure
-
-```text
-hermesafe-frontend/
-├── public/                      # Static assets served by Vite
-│   ├── data/
-│   │   └── shipments.json       # Mock API data source
-│   ├── favicon.svg
-│   └── icons.svg
-├── src/                         # Application source code
-│   ├── components/              # Modular UI components
-│   │   ├── FeaturedBanner/      # Featured priority shipment banner
-│   │   ├── LoadingSkeleton/     # Async loading skeletons
-│   │   ├── Metrics/             # KPI metrics dashboard
-│   │   ├── ShipmentCard/        # Interactive shipment cards
-│   │   ├── ShipmentForm/        # Reactive form with event neutralization
-│   │   └── StateViews/          # Error retry and empty state views
-│   ├── config/
-│   │   └── app.config.ts        # Global configuration (Endpoints, Latency)
-│   ├── models/                  # TypeScript interfaces and enums
-│   │   ├── index.ts
-│   │   └── shipment.model.ts
-│   ├── services/                # Async fetch service layer
-│   │   └── shipment.service.ts
-│   ├── styles/                  # Global styles & Tailwind CSS
-│   │   └── global.css
-│   ├── utils/                   # Safe DOM manipulation helpers (Anti-XSS)
-│   │   └── dom.utils.ts
-│   ├── views/                   # Main view controller
-│   │   └── shipmentBoard.view.ts
-│   └── main.ts                  # Application entry point & async bootstrap
-├── index.html                   # Semantic HTML5 entry document
-├── package-lock.json            # Locked dependency tree
-├── package.json                 # Project dependencies and scripts
-├── tsconfig.json                # Strict TypeScript configuration
-├── vite.config.ts               # Vite configuration
-└── README.md                    # Project documentation
+### 1. Start the Relational Database
+```bash
+cd backend
+docker compose up -d
 ```
+*Verify container status with: `docker compose ps` (must be running on port `5432:5432`).*
 
+### 2. Run Automated Tests
+```bash
+./mvnw clean test
+```
+*(On Windows PowerShell / CMD: `.\mvnw.cmd clean test`)*
 
+### 3. Start Backend Microservice
+```bash
+./mvnw spring-boot:run
+```
+*(On Windows PowerShell / CMD: `.\mvnw.cmd spring-boot:run`)*
+* **REST API:** `http://localhost:8080/api/shipments`
+* **Swagger UI (Dev Profile):** `http://localhost:8080/swagger-ui.html`
 
+### 4. Start Frontend Web Interface
+```bash
+cd ../frontend
+npm install
+npm run dev
+```
+* **Web App:** `http://localhost:5173`
 
+---
+
+## ✨ Features & Engineering Standards
+
+1. **Full-Stack End-to-End Lifecycle:**
+   * The reactive "New Shipment" form dispatches `POST /api/shipments` requests directly to the Spring Boot microservice.
+   * Data is validated and physically persisted in the PostgreSQL database.
+   * The UI immediately updates the interactive logistics board, rendering the newly registered parcel with its tracking code and live metrics.
+2. **Strict Typing (Zero `any`):**
+   * Enforced with TypeScript strict compiler checks.
+   * Dedicated `enum` types for lifecycle statuses (`ShipmentStatus: PENDING, IN_TRANSIT, DELIVERED, CANCELLED`) and shipping priorities (`ShippingPriority`).
+   * Type Guards for safe runtime deserialization in [`src/services/shipment.service.ts`].
+   * Clean production build verified via: `npm run build` (0 errors).
+3. **Security & Anti-XSS DOM Rendering:**
+   * Safe programmatic DOM tree construction utilizing `document.createElement`, `textContent`, and `replaceChildren` (Zero `innerHTML` usage).
+   * Script injection prevention and thorough client-side validation prior to network dispatch.
+4. **Cybersecurity & .gitignore:**
+   * Strict exclusions of `.env`, `.env.*`, `node_modules/`, `dist/`, and `dist-ssr/`.
